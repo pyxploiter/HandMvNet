@@ -3,10 +3,9 @@ import json
 import torch
 import lightning as L
 from collections import OrderedDict
+from pathlib import Path
 
 from config import cfg
-from datasets.dexycb import DexYCBDataModule
-from datasets.mvhand import MVHandDataModule
 from datasets.ho3d import HO3DDataModule
 
 from models.handmvnet import HandMvNet as Model
@@ -53,9 +52,8 @@ def load_checkpoint_with_legacy_fix(checkpoint_path, model, device="cpu"):
 
 
 if __name__ == "__main__":
-    cfg["data"]["batch_size"] = 16
-    cfg["data"]["num_workers"] = 6
     cfg["model"]["get_vertices"] = True
+    cfg["data"].setdefault("include_full_rgb", False)
 
     # Setting the seed
     L.seed_everything(42, workers=True)
@@ -88,23 +86,29 @@ if __name__ == "__main__":
 
         dataset_name = cfg["data"].get("name", "dexycb")
         if dataset_name == "dexycb":
+            from datasets.dexycb import DexYCBDataModule
+
             dm = DexYCBDataModule(cfg["data"])
         elif dataset_name == "mvhand":
+            from datasets.mvhand import MVHandDataModule
+
             dm = MVHandDataModule(cfg["data"])
         elif dataset_name == "ho3d":
             dm = HO3DDataModule(cfg["data"])
-            cfg["data"]["num_workers"] = 2
-            print(f"[warn] setting num_workers={cfg['data']['num_workers']}")
         else:
             print(f"{dataset_name} dataset not found.")
             exit()
 
+        output_dir = Path(cfg.get("eval_output_dir", Path(CHECKPOINT_PATH).parent.parent))
+        output_dir.mkdir(parents=True, exist_ok=True)
         val = trainer.validate(model, datamodule=dm, verbose=True)
-        json.dump(val, open(os.path.join("/".join(cfg["checkpoint"].split("/")[:-2]), "val.json"), "w"), indent=2)
+        with (output_dir / "val.json").open("w") as file:
+            json.dump(val, file, indent=2)
         print("val:", val)
 
         test = trainer.test(model, datamodule=dm, verbose=True)
-        json.dump(test, open(os.path.join("/".join(cfg["checkpoint"].split("/")[:-2]), "test.json"), "w"), indent=2)
+        with (output_dir / "test.json").open("w") as file:
+            json.dump(test, file, indent=2)
         print("test:", test)
     else:
         print("Checkpoint not found at:", CHECKPOINT_PATH)

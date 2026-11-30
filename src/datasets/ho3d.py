@@ -290,25 +290,25 @@ class HO3DDataModule(L.LightningDataModule):
                     ).with_epoch(self.train_samples // self.cfg["batch_size"]).shuffle(self.cfg["batch_size"]*2)
 
     def val_dataloader(self):
-        return wds.WebLoader(self.val_set,
+        loader = wds.WebLoader(self.val_set,
                         batch_size=self.cfg["batch_size"],
                         num_workers=1,
                         pin_memory=True
-                    ).with_epoch(self.val_samples // self.cfg["batch_size"])
+                    )
+        # Uneven shards need the same number of validation steps on each DDP rank.
+        if torch.distributed.is_initialized():
+            loader = loader.with_epoch(self.val_samples // self.cfg["batch_size"])
+        return loader
 
     def test_dataloader(self):
         return wds.WebLoader(self.test_set,
                         batch_size=self.cfg["batch_size"],
-                        num_workers=self.cfg["num_workers"],
+                        num_workers=min(self.cfg["num_workers"], 3),
                         pin_memory=True
-                    ).with_epoch(self.test_samples // self.cfg["batch_size"])
+                    )
 
     def predict_dataloader(self):
-        return wds.WebLoader(self.test_set,
-                        batch_size=self.cfg["batch_size"],
-                        num_workers=self.cfg["num_workers"],
-                        pin_memory=True
-                    ).with_epoch(self.test_samples // self.cfg["batch_size"])
+        return self.test_dataloader()
 
 
 if __name__ == "__main__":

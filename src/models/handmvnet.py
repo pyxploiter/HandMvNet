@@ -440,6 +440,10 @@ class HandMvNet(L.LightningModule):
                                                                                show=False)
                 cv2.imwrite(f"{self.train_params['vis_dir']}/{mode}/projected_joints2d_{epoch_idx}.png", proj_joints2d_vis)
 
+    def predict_step(self, batch, batch_idx, dataloader_idx=0):
+        inputs = batch["data"]
+        return self(inputs["rgb"], inputs["bboxes"], batch["cam_params"])
+
     def training_step(self, batch, batch_idx):
         # out: {joints_crop_img, joints_cam, heatmap}
         inputs = batch["data"]

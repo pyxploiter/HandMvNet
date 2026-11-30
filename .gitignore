@@ -125,6 +125,10 @@ celerybeat.pid
 .env
 .venv
 env/
+/data/
+/outputs/
+/src/mano/
+/weights/
 venv/
 ENV/
 env.bak/

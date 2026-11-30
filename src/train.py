@@ -6,15 +6,13 @@ import lightning as L
 from lightning.pytorch.callbacks import ModelCheckpoint, LearningRateMonitor, ModelSummary
 
 from config import cfg
-from datasets.dexycb import DexYCBDataModule
-from datasets.mvhand import MVHandDataModule
 from datasets.ho3d import HO3DDataModule
 
 from models.handmvnet import HandMvNet as Model
 
 
 # Set CUDA_VISIBLE_DEVICES environment variable
-os.environ['CUDA_VISIBLE_DEVICES'] = cfg["gpu_ids"]
+os.environ.setdefault('CUDA_VISIBLE_DEVICES', cfg["gpu_ids"])
 
 # Setting the seed
 L.seed_everything(42, workers=True)
@@ -77,9 +75,14 @@ if __name__ == "__main__":
 
     print(f"[{rank}]: Loading data module...")
     dataset_name = cfg["data"].get("name", "dexycb")
+    cfg["data"].setdefault("include_full_rgb", False)
     if dataset_name == "dexycb":
+        from datasets.dexycb import DexYCBDataModule
+
         dm = DexYCBDataModule(cfg["data"])
     elif dataset_name == "mvhand":
+        from datasets.mvhand import MVHandDataModule
+
         dm = MVHandDataModule(cfg["data"])
     elif dataset_name == "ho3d":
         dm = HO3DDataModule(cfg["data"])
